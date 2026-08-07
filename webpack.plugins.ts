@@ -1,6 +1,7 @@
 import ReactRefreshWebpackPlugin from "@pmmmwh/react-refresh-webpack-plugin"
 import ForkTsCheckerWebpackPlugin from "fork-ts-checker-webpack-plugin"
 import CopyWebpackPlugin from "copy-webpack-plugin"
+import webpack from "webpack"
 
 const isDevelopment = process.env.NODE_ENV !== "production"
 
@@ -15,7 +16,7 @@ export const plugins = [
             { from: "build/icon.icns", to: "icon.icns" },
         ],
     }),
-    // Only use React Refresh in development
+    isDevelopment && new webpack.HotModuleReplacementPlugin(),
     isDevelopment &&
         new ReactRefreshWebpackPlugin({
             overlay: {
