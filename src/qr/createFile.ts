@@ -2,7 +2,7 @@ import { toBuffer, toFile } from "qrcode"
 import type { QRCodeSegment, QRCodeToBufferOptions } from "qrcode"
 import { Jimp } from "jimp"
 import type { JimpClass } from "@jimp/types"
-import { BorderRadius } from "types/interface"
+import type { BorderRadius } from "types/interface"
 import { CommonState } from "@ui/store/slices/commonSlice"
 
 const roundCorners = (img: JimpClass, borderRadius: BorderRadius): void => {

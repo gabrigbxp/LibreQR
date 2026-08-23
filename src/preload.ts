@@ -1,6 +1,6 @@
 // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { contextBridge, ipcRenderer } from "electron"
-import { IAPI } from "types/interface"
+import type { IAPI } from "types/interface"
 
 const API: IAPI = {
     createFile: (...args) => {
