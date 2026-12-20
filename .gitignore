@@ -96,3 +96,9 @@ src/**/*.png
 dist-web/**/*.png
 
 dist-web
+# design-sync (scratch + generated; the rest of .design-sync/ is committed)
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules

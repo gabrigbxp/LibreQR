@@ -1,0 +1,72 @@
+{
+    "pkg": "libreqr",
+    "globalName": "LibreQR",
+    "shape": "package",
+    "buildCmd": "node .design-sync/build-ds.mjs",
+    "entry": ".design-sync/.cache/pkg/index.ts",
+    "srcDir": "../../../src/ui",
+    "tsconfig": "../../../tsconfig.json",
+    "cssEntry": "tokens.css",
+    "extraEntries": ["@mui/material", "../../ds-icons.ts"],
+    "extraFonts": [
+        "../../../node_modules/@fontsource/roboto/300.css",
+        "../../../node_modules/@fontsource/roboto/400.css",
+        "../../../node_modules/@fontsource/roboto/500.css",
+        "../../../node_modules/@fontsource/roboto/700.css"
+    ],
+    "componentSrcMap": {
+        "AppThemeProvider": null,
+        "StoreProvider": null
+    },
+    "provider": {
+        "component": "StoreProvider",
+        "props": {
+            "store": {
+                "$ref": "store"
+            }
+        },
+        "inner": {
+            "component": "AppThemeProvider",
+            "inner": {
+                "component": "CssBaseline"
+            }
+        }
+    },
+    "overrides": {
+        "AdvanceSettings": {
+            "cardMode": "column"
+        },
+        "AppHeader": {
+            "cardMode": "column"
+        },
+        "Geo": {
+            "cardMode": "column",
+            "viewport": "900x1900"
+        },
+        "QRTypeSelector": {
+            "cardMode": "column",
+            "viewport": "1100x1950"
+        },
+        "QRWorkspace": {
+            "cardMode": "column",
+            "viewport": "900x1800"
+        },
+        "UrlOrText": {
+            "cardMode": "column",
+            "viewport": "900x1700"
+        },
+        "VCalendar": {
+            "cardMode": "column",
+            "viewport": "900x2250"
+        },
+        "VCard": {
+            "cardMode": "column",
+            "viewport": "900x2320"
+        },
+        "WiFi": {
+            "cardMode": "column",
+            "viewport": "900x1700"
+        }
+    },
+    "readmeHeader": ".design-sync/conventions.md"
+}
