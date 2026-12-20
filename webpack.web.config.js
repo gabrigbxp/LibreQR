@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
 const path = require("path")
 const HtmlWebpackPlugin = require("html-webpack-plugin")
+const MinimizerPlugin = require("minimizer-webpack-plugin")
 const ReactRefreshWebpackPlugin = require("@pmmmwh/react-refresh-webpack-plugin")
 const ForkTsCheckerWebpackPlugin = require("fork-ts-checker-webpack-plugin")
 const CopyWebpackPlugin = require("copy-webpack-plugin")
@@ -39,15 +39,7 @@ module.exports = (_env, argv) => {
                 {
                     test: /\.(ts|tsx)$/,
                     exclude: /node_modules/,
-                    use: [
-                        {
-                            loader: "babel-loader",
-                            options: {
-                                presets: ["@babel/preset-env", ["@babel/preset-react", { runtime: "automatic" }], "@babel/preset-typescript"],
-                                plugins: ["@babel/plugin-transform-runtime", isDevelopment && "react-refresh/babel"].filter(Boolean),
-                            },
-                        },
-                    ],
+                    use: "babel-loader",
                 },
                 {
                     test: /\.css$/,
@@ -102,6 +94,9 @@ module.exports = (_env, argv) => {
         },
 
         optimization: {
+            // Webpack 5.114's built-in minifier drops React DOM state updates.
+            minimizer: [new MinimizerPlugin()],
+            runtimeChunk: "single",
             splitChunks: {
                 chunks: "all",
                 cacheGroups: {

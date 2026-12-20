@@ -90,7 +90,7 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
     }
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        onDrop: handleFileChange,
+        onDropAccepted: handleFileChange,
         accept: { "image/*": [] },
         multiple: false,
     })

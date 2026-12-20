@@ -6,7 +6,7 @@ module.exports = (api) => {
     return {
         presets: [
             "@babel/preset-env",
-            "@babel/preset-typescript",
+            ["@babel/preset-typescript", { onlyRemoveTypeImports: false }],
             // Enable development transform of React with new automatic runtime
             ["@babel/preset-react", { development: isDevelopment, runtime: "automatic" }],
         ],

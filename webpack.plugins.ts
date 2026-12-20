@@ -1,9 +1,9 @@
-import ReactRefreshWebpackPlugin from "@pmmmwh/react-refresh-webpack-plugin"
 import ForkTsCheckerWebpackPlugin from "fork-ts-checker-webpack-plugin"
 import CopyWebpackPlugin from "copy-webpack-plugin"
-import webpack from "webpack"
+import MinimizerPlugin from "minimizer-webpack-plugin"
 
-const isDevelopment = process.env.NODE_ENV !== "production"
+// Use Terser because Webpack 5.114's built-in minifier drops React DOM state updates.
+export const optimization = { minimizer: [new MinimizerPlugin()] }
 
 export const plugins = [
     new ForkTsCheckerWebpackPlugin({
@@ -16,11 +16,4 @@ export const plugins = [
             { from: "build/icon.icns", to: "icon.icns" },
         ],
     }),
-    isDevelopment && new webpack.HotModuleReplacementPlugin(),
-    isDevelopment &&
-        new ReactRefreshWebpackPlugin({
-            overlay: {
-                sockIntegration: "whm",
-            },
-        }),
-].filter(Boolean)
+]

@@ -1,7 +1,8 @@
 import type { Configuration } from "webpack"
+import ReactRefreshWebpackPlugin from "@pmmmwh/react-refresh-webpack-plugin"
 
 import { rules } from "./webpack.rules"
-import { plugins } from "./webpack.plugins"
+import { optimization, plugins } from "./webpack.plugins"
 import alias from "./alias"
 
 // Filter out native module loaders (node-loader, asset-relocator-loader)
@@ -23,7 +24,9 @@ export const rendererConfig: Configuration = {
     module: {
         rules: rendererRules,
     },
-    plugins,
+    // Forge's dev server already provides HMR and the error overlay.
+    plugins: process.env.NODE_ENV === "production" ? plugins : [...plugins, new ReactRefreshWebpackPlugin({ overlay: false })],
+    optimization,
     resolve: {
         extensions: [".js", ".ts", ".jsx", ".tsx", ".css"],
         ...alias,

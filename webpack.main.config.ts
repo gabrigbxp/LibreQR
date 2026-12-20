@@ -1,7 +1,7 @@
 import type { Configuration } from "webpack"
 
 import { rules } from "./webpack.rules"
-import { plugins } from "./webpack.plugins"
+import { optimization, plugins } from "./webpack.plugins"
 import alias from "./alias"
 
 export const mainConfig: Configuration = {
@@ -15,6 +15,7 @@ export const mainConfig: Configuration = {
         rules,
     },
     plugins,
+    optimization,
     resolve: {
         extensions: [".js", ".ts", ".jsx", ".tsx", ".css", ".json"],
         ...alias,

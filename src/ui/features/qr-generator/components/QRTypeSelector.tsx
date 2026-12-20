@@ -75,7 +75,7 @@ const QRTypeSelector = () => {
         return viewsKeys[0] as keyof typeof views
     }
 
-    const [selectedView, setSelectedView] = useState<keyof typeof views>(getInitialView())
+    const [selectedView, setSelectedView] = useState<keyof typeof views>(getInitialView)
     const Component = views[selectedView].component
 
     const handleViewChange = (viewKey: keyof typeof views) => {

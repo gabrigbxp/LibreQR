@@ -1,3 +1,4 @@
+import path from "node:path"
 import type { ForgeConfig } from "@electron-forge/shared-types"
 import { MakerSquirrel } from "@electron-forge/maker-squirrel"
 import { MakerZIP } from "@electron-forge/maker-zip"
@@ -7,10 +8,12 @@ import { AutoUnpackNativesPlugin } from "@electron-forge/plugin-auto-unpack-nati
 import { WebpackPlugin } from "@electron-forge/plugin-webpack"
 import { FusesPlugin } from "@electron-forge/plugin-fuses"
 import { FuseV1Options, FuseVersion } from "@electron/fuses"
-import { PublisherGithub } from "@electron-forge/publisher-github"
+import { PublisherGitHub } from "@electron-forge/publisher-github"
 
 import { mainConfig } from "./webpack.main.config"
 import { rendererConfig } from "./webpack.renderer.config"
+
+const rpmOptions = { bin: "libreqr", specTemplate: path.resolve("build/rpm.spec.ejs") }
 
 const config: ForgeConfig = {
     packagerConfig: {
@@ -28,14 +31,10 @@ const config: ForgeConfig = {
                 bin: "libreqr",
             },
         }),
-        new MakerRpm({
-            options: {
-                bin: "libreqr",
-            },
-        }),
+        new MakerRpm({ options: rpmOptions }),
     ],
     publishers: [
-        new PublisherGithub({
+        new PublisherGitHub({
             repository: {
                 owner: "gabrigbxp",
                 name: "LibreQR",
