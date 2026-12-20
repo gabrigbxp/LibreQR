@@ -1,42 +1,7 @@
 import { toBuffer, toFile } from "qrcode"
 import type { QRCodeSegment, QRCodeToBufferOptions } from "qrcode"
-import { Jimp, type JimpInstance } from "jimp"
-import { BorderRadius } from "types/interface"
+import { Jimp } from "jimp"
 import { CommonState } from "@ui/store/slices/commonSlice"
-
-const roundCorners = (img: JimpInstance, borderRadius: BorderRadius): void => {
-    const radius = {
-        topLeft: typeof borderRadius === "number" ? borderRadius : borderRadius.topLeft,
-        topRight: typeof borderRadius === "number" ? borderRadius : borderRadius.topRight,
-        bottomRight: typeof borderRadius === "number" ? borderRadius : borderRadius.bottomRight,
-        bottomLeft: typeof borderRadius === "number" ? borderRadius : borderRadius.bottomLeft,
-    }
-    img.scan(0, 0, img.bitmap.width, img.bitmap.height, function (x: number, y: number, idx: number) {
-        const centerX = img.bitmap.width / 2
-        const centerY = img.bitmap.height / 2
-
-        const offsetX = x - centerX
-        const offsetY = y - centerY
-
-        const currentRadius = offsetX >= 0 ? (offsetY < 0 ? radius.topRight : radius.bottomRight) : offsetY < 0 ? radius.topLeft : radius.bottomLeft
-
-        const absOffsetX = offsetX >= 0 ? offsetX : -offsetX
-        const absOffsetY = offsetY >= 0 ? offsetY : -offsetY
-
-        const xFactor = absOffsetX < centerX - currentRadius ? 0 : Math.pow((absOffsetX - (centerX - currentRadius)) / currentRadius, 2)
-        const yFactor = absOffsetY < centerY - currentRadius ? 0 : Math.pow((absOffsetY - (centerY - currentRadius)) / currentRadius, 2)
-        const distance = xFactor + yFactor
-
-        let alpha = distance > 1 ? 0 : 255
-        const smoothness = Math.floor(Math.min(img.bitmap.width, img.bitmap.height) / (2 * currentRadius)) * 10
-
-        if (smoothness && distance > 1 - 1 / smoothness && distance <= 1) {
-            alpha = Math.round(255 * (1 - (distance - (1 - 1 / smoothness)) * smoothness))
-        }
-
-        img.bitmap.data[idx + 3] = alpha
-    })
-}
 
 type onErrorType = (reason?: unknown) => void
 
@@ -69,8 +34,9 @@ const createFile = ({ path, text, options, logo, margin, moduleColor, backgroudn
                     const buffer = Buffer.from(base64Data, "base64")
                     Jimp.read(buffer)
                         .then((logoBuffer) => {
-                            logoBuffer.resize({ w: Math.round(qrCode.bitmap.width / 4) })
-                            roundCorners(logoBuffer, logo.radius)
+                            const maxSide = Math.round(qrCode.bitmap.width / 4)
+                            logoBuffer.scaleToFit({ w: maxSide, h: maxSide })
+                            if (logo.radius > 0) logoBuffer.roundCorners({ radius: logo.radius })
                             const posX = qrCode.bitmap.width / 2 - logoBuffer.bitmap.width / 2
                             const posY = qrCode.bitmap.height / 2 - logoBuffer.bitmap.height / 2
                             qrCode.composite(logoBuffer, posX, posY)

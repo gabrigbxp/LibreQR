@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react"
 import Alert from "@mui/material/Alert"
 import Box from "@mui/material/Box"
 import Button from "@mui/material/Button"
@@ -41,8 +41,6 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
         moduleColor,
         errorCorrectionLevel,
         hasLogo,
-        imagePreviewSize,
-        isLogoLoaded,
         backgroudnColor,
         logoContent,
         logoRadius,
@@ -55,36 +53,17 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
         version,
     } = useSelector((state) => state.common)
     const dispatch = useDispatch()
-    const maxRadius = Math.floor(imagePreviewSize / 4 / 4)
-    const realRadius = (logoRadius * maxRadius) / 100
+    const qrImageRef = useRef<HTMLImageElement>(null)
+    // At 100% roundness the radius is a quarter of the logo's longest side.
+    const radiusPercent = logoRadius / 4
     const { t } = useTranslation()
     const [isCharacterLimitModalOpen, setIsCharacterLimitModalOpen] = useState(false)
-
-    // Estimate QR modules based on version or text length
-    const estimateQRModules = (text: string, version?: number): number => {
-        if (version) {
-            // QR version to modules: version 1 = 21x21, each version adds 4 modules
-            return 21 + (version - 1) * 4
-        }
-
-        // Estimate version based on text length (rough approximation)
-        const textLength = text.length
-        if (textLength <= 25) return 21 // Version 1
-        if (textLength <= 47) return 25 // Version 2
-        if (textLength <= 77) return 29 // Version 3
-        if (textLength <= 114) return 33 // Version 4
-        if (textLength <= 154) return 37 // Version 5
-        if (textLength <= 195) return 41 // Version 6
-        if (textLength <= 224) return 45 // Version 7
-        if (textLength <= 279) return 49 // Version 8
-        if (textLength <= 335) return 53 // Version 9
-        return 57 // Version 10+ (for longer texts)
-    }
+    const [isPortraitLogo, setIsPortraitLogo] = useState(false)
 
     const handleFileChange = (files: File[]) => {
         const reader = new FileReader()
         reader.onload = () => {
-            dispatch(setCommon({ isLogoLoaded: true, logoContent: reader.result as string }))
+            dispatch(setCommon({ logoContent: reader.result as string }))
         }
         reader.readAsDataURL(files[0])
     }
@@ -98,15 +77,7 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
     const updatePreview = useCallback(async () => {
         if (text && size) {
             API.preview({ text, size, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel }).then((preview) => {
-                // Calculate actual preview size based on scale or size
-                let actualPreviewSize = size
-                if (scale !== undefined) {
-                    // Calculate real QR size when using scale
-                    const estimatedModules = estimateQRModules(text, version)
-                    const totalModules = estimatedModules + 2 * margin
-                    actualPreviewSize = totalModules * scale
-                }
-                dispatch(setCommon({ preview, imagePreviewSize: actualPreviewSize }))
+                dispatch(setCommon({ preview }))
             })
         } else {
             dispatch(setCommon({ preview: "" }))
@@ -122,7 +93,8 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
     const handleClickGenerateQr = () => {
         API.saveDialog("qr.png").then((file) => {
             if (!file.canceled && file.filePath) {
-                const logo = isLogoLoaded ? { content: logoContent ?? "", radius: realRadius } : undefined
+                const logoSize = (qrImageRef.current?.naturalWidth || size) / 4
+                const logo = hasLogo && logoContent ? { content: logoContent, radius: (logoSize * radiusPercent) / 100 } : undefined
                 API.create({ text, size, logo, fileName: file.filePath, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel })
             }
         })
@@ -279,7 +251,7 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                                             </Button>
                                         </Box>
                                     </Grid>
-                                    {isLogoLoaded && (
+                                    {logoContent && (
                                         <Grid size={{ xs: 12, sm: 4 }}>
                                             <Typography variant="subtitle2" gutterBottom>
                                                 {t("qr.roundCorner")}
@@ -320,29 +292,41 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                             }}
                         >
                             {preview && canShow ? (
-                                <Box sx={{ position: "relative", display: "inline-block" }}>
+                                <Box sx={{ position: "relative", maxWidth: "100%" }}>
                                     <img
+                                        ref={qrImageRef}
                                         src={preview}
                                         style={{
+                                            display: "block",
                                             maxWidth: "100%",
                                             height: "auto",
                                             borderRadius: 8,
                                         }}
                                     />
-                                    {hasLogo && isLogoLoaded && (
-                                        <img
-                                            src={logoContent ?? undefined}
-                                            style={{
-                                                width: imagePreviewSize / 4,
-                                                height: imagePreviewSize / 4,
-                                                borderRadius: logoRadius,
+                                    {hasLogo && logoContent && (
+                                        <Box
+                                            sx={{
                                                 position: "absolute",
-                                                top: "50%",
-                                                left: "50%",
-                                                transform: "translate(-50%, -50%)",
-                                                display: "block",
+                                                inset: 0,
+                                                m: "auto",
+                                                width: "25%",
+                                                height: "25%",
+                                                containerType: "size",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
                                             }}
-                                        />
+                                        >
+                                            <img
+                                                src={logoContent}
+                                                onLoad={({ currentTarget }) => setIsPortraitLogo(currentTarget.naturalHeight > currentTarget.naturalWidth)}
+                                                style={{
+                                                    width: isPortraitLogo ? "auto" : "100%",
+                                                    height: isPortraitLogo ? "100%" : "auto",
+                                                    borderRadius: `${radiusPercent}cqmin`,
+                                                }}
+                                            />
+                                        </Box>
                                     )}
                                 </Box>
                             ) : (

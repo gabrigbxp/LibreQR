@@ -85,10 +85,8 @@ export interface CommonState {
     text: string
     canShow: boolean
     size: number
-    imagePreviewSize: number
     preview: string
     hasLogo: boolean
-    isLogoLoaded: boolean
     logoContent: string | null
     logoRadius: number
     margin: number
@@ -106,10 +104,8 @@ const initialState: CommonState = {
     text: "",
     canShow: false,
     size: 500,
-    imagePreviewSize: 500,
     preview: "",
     hasLogo: false,
-    isLogoLoaded: false,
     logoContent: null,
     logoRadius: 0,
     margin: 2,

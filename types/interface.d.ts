@@ -85,15 +85,6 @@ export interface IAPI {
     saveDialog: SaveDialog
 }
 
-export type BorderRadius =
-    | number
-    | {
-          topLeft: number
-          topRight: number
-          bottomRight: number
-          bottomLeft: number
-      }
-
 declare global {
     interface Window {
         API: IAPI
