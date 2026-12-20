@@ -3,7 +3,7 @@
 **100% Free QR Code Generator - No Intermediaries, No Ads, No Restrictions**
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-1.0.0-green.svg)
+[![Latest release](https://img.shields.io/github/v/release/gabrigbxp/LibreQR)](https://github.com/gabrigbxp/LibreQR/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Desktop-lightgrey.svg)
 
 ## 🌟 Why LibreQR?
@@ -66,12 +66,12 @@ Download the latest version for your operating system:
 
 **[📥 Download Latest Release](https://github.com/gabrigbxp/LibreQR/releases/latest)**
 
-- **Windows**:
-    - `LibreQR-Setup.exe` (Installer)
-    - `LibreQR-win32-x64.zip` (Portable - no installation required)
-- **macOS**: `LibreQR-darwin-x64.zip`
-- **Linux (Debian/Ubuntu)**: `libreqr_amd64.deb`
-- **Linux (Fedora/RHEL)**: `libreqr.x86_64.rpm`
+| Platform          | Download                             |
+| ----------------- | ------------------------------------ |
+| Windows           | Setup `.exe` or portable `win32` ZIP |
+| macOS             | `darwin` ZIP                         |
+| Debian and Ubuntu | `.deb`                               |
+| Fedora and RHEL   | `.rpm`                               |
 
 #### Build from Source
 
@@ -97,7 +97,7 @@ npm run make
 `npm run typecheck` runs TypeScript 7 through the `@typescript/native` npm alias. ESLint and Webpack's type checker use the TypeScript 6 API through Microsoft's `@typescript/typescript6` compatibility package.
 
 ```bash
-# Test QR content generation
+# Test QR content generation and release versioning
 npm test
 
 # Check types with TypeScript 7
@@ -112,6 +112,23 @@ npm run lint
 # Format code
 npm run format
 ```
+
+### Automatic desktop releases
+
+On each push to `master`, [Build and Release](.github/workflows/release.yml) examines all commits since the highest stable `vX.Y.Z` tag in the branch history. Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Only the largest applicable increment is used.
+
+| Commit example                                                    | Increment | Starting at `v1.1.0` |
+| ----------------------------------------------------------------- | --------- | -------------------- |
+| `fix(wifi): escape network names`                                 | Patch     | `v1.1.1`             |
+| `feat: add a QR type`                                             | Minor     | `v1.2.0`             |
+| `feat!: replace the export format` or a `BREAKING CHANGE:` footer | Major     | `v2.0.0`             |
+| Only documentation, maintenance or other unrecognized messages    | None      | No desktop release   |
+
+Run `node scripts/release-version.mjs` in a checkout with full history and tags to preview the next version. Empty output means no release is due. A version already prepared in both npm files is reused when it matches the calculation.
+
+After checks and all three platform builds succeed, the workflow updates `package.json` and `package-lock.json` if needed, pushes the version commit and annotated tag together, then publishes the installers in one GitHub release. Repository rules must allow GitHub Actions to update `master` and create version tags. Run `git pull --ff-only` before starting new work to pick up the version commit.
+
+If an upload fails after tagging, rerun the failed job. You can also run the workflow on the existing tag with `gh workflow run release.yml --ref vX.Y.Z`. It can finish a draft and leaves published releases untouched. Manually pushed version tags must match both npm files. GitHub Pages deploys separately.
 
 ## 🤝 Contributing
 

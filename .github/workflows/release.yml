@@ -2,48 +2,105 @@ name: Build and Release
 
 on:
     push:
-        tags:
-            - "v*" # Triggers on version tags like v1.0.0
+        branches: [master]
+        tags: ["v*"]
+    workflow_dispatch:
 
 permissions:
-    contents: write
+    contents: read
+
+concurrency:
+    group: desktop-release-${{ github.ref }}
+    cancel-in-progress: false
+
+env:
+    HUSKY: "0"
 
 jobs:
-    release:
+    plan:
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+            - name: Determine release version
+              id: version
+              run: |
+                  version=$(node scripts/release-version.mjs "$GITHUB_REF")
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if [[ -n "$version" ]]; then
+                      echo "Building LibreQR v$version" >> "$GITHUB_STEP_SUMMARY"
+                  else
+                      echo "No releasable changes since the last tag." >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+    build:
+        needs: plan
+        if: needs.plan.outputs.version != ''
         runs-on: ${{ matrix.os }}
         timeout-minutes: 30
-
         strategy:
+            fail-fast: false
             matrix:
                 os: [macos-latest, ubuntu-latest, windows-latest]
-            fail-fast: false
-
         steps:
-            - name: Check out Git repository
-              uses: actions/checkout@v4
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
               with:
-                  node-version: "22"
-                  cache: "npm"
-
-            - name: Clean npm cache (Windows)
-              if: runner.os == 'Windows'
-              run: npm cache clean --force
-              continue-on-error: true
-
-            - name: Install dependencies
-              run: npm ci
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - name: Set package and lockfile versions
               env:
-                  CI: true
-
-            - name: Set environment to production
-              run: |
-                  echo "NODE_ENV=production" >> $GITHUB_ENV
+                  VERSION: ${{ needs.plan.outputs.version }}
               shell: bash
+              run: npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+            - run: npm ci
+            - name: Check types, lint and run tests
+              if: runner.os == 'Linux'
+              run: |
+                  npm run typecheck
+                  npm run lint
+                  npm test
+            - name: Install Linux packaging tools
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y fakeroot rpm
+            - run: npm run make
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: installers-${{ runner.os }}
+                  path: out/make/
+                  if-no-files-found: error
+                  compression-level: 0
+                  overwrite: true
 
-            - name: Build/release Electron app
+    publish:
+        needs: [plan, build]
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  package-manager-cache: false
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: installers-*
+                  path: artifacts
+            - name: Tag and publish the verified builds
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              run: npm run publish
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: bash scripts/publish-release.sh
