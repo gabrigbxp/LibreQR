@@ -10,6 +10,7 @@ import Select, { SelectChangeEvent } from "@mui/material/Select"
 import Switch from "@mui/material/Switch"
 import TextField from "@mui/material/TextField"
 
+import { wifiPayload } from "../../../../qr/payloads"
 import QRWorkspace from "@ui/components/layout/QRWorkspace"
 import wiFiSelector from "@ui/store/connectors/wiFiConnect"
 import { useTranslation } from "@ui/hooks"
@@ -26,11 +27,11 @@ interface WiFiProps extends Partial<WiFiState> {
 const WiFi = ({ ssid, encryptation, password, hidden, actions }: WiFiProps) => {
     const { t } = useTranslation()
     const isEncrypted = encryptation !== "nopass"
-    const WiFiQRCode = `WIFI:T:${encryptation};S:${ssid}${encryptation ? `;P:${password?.replace(/([;,:])/g, "\\$1")}` : ""}${hidden ? ";H:true" : ""};;`
+    const text = wifiPayload({ ssid, encryptation, password, hidden })
 
     useEffect(() => {
-        actions?.setCommon({ text: WiFiQRCode, canShow: !!(ssid && (!isEncrypted || (isEncrypted && password))) })
-    }, [WiFiQRCode, actions, isEncrypted, password, ssid])
+        actions?.setCommon({ text, canShow: !!text })
+    }, [text, actions])
 
     const handleChangeSSID = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => actions?.setWiFi({ ssid: event.target.value })
     const handleChangePassword = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => actions?.setWiFi({ password: event.target.value })

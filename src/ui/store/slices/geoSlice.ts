@@ -4,6 +4,7 @@ export interface GeoState {
     latitude?: number
     longitude?: number
     altitude?: number
+    format?: "geo" | "label" | "maps"
     label?: string
 }
 
@@ -12,6 +13,7 @@ const initialState: GeoState = {
     longitude: undefined,
     altitude: undefined,
     label: "",
+    format: "geo",
 }
 
 export const geoSlice = createSlice({

@@ -1,4 +1,6 @@
 import { ChangeEvent } from "react"
+import Button from "@mui/material/Button"
+import { suggestHttps } from "../../../../qr/payloads"
 import Grid from "@mui/material/Grid"
 import TextField from "@mui/material/TextField"
 
@@ -16,6 +18,7 @@ interface UrlOrTextProps extends Partial<CommonState> {
 const UrlOrText = ({ text, actions }: UrlOrTextProps) => {
     const { t } = useTranslation()
 
+    const suggestion = suggestHttps(text || "")
     const handleOnChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const newText = event.target.value
         actions?.setCommon({ text: newText, canShow: true })
@@ -35,6 +38,11 @@ const UrlOrText = ({ text, actions }: UrlOrTextProps) => {
                     rows={3}
                     placeholder={t("qrTypes.urlOrText.placeholder")}
                 />
+                {suggestion && (
+                    <Button size="small" sx={{ mt: 1, textTransform: "none", overflowWrap: "anywhere" }} onClick={() => actions?.setCommon({ text: suggestion, canShow: true })}>
+                        {t("qrTypes.urlOrText.useHttps", { url: suggestion })}
+                    </Button>
+                )}
             </Grid>
         </QRWorkspace>
     )

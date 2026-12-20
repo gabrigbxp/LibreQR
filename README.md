@@ -23,11 +23,16 @@ Unlike other QR code generators that create shortened links tied to their servic
 
 ### QR Code Types Supported
 
-- **📶 WiFi Networks**: Share WiFi credentials instantly
-- **👤 Contact Cards (vCard)**: Share contact information
-- **📅 Calendar Events**: Add events to calendars
-- **🌐 URLs & Text**: Basic QR codes for any content
-- **📍 Geographic Locations**: Share coordinates and places
+- **WiFi** supports open, protected and hidden networks.
+- **Contact cards (vCard)** include multiple phone numbers, email addresses and social profiles.
+- **Calendar events** support timed and all-day events. For an all-day event, select the last day to include.
+- **URLs and text** preserve the entered content. For a bare domain, you can accept an HTTPS suggestion.
+- **Locations** support coordinates with optional altitude, named pins for Android and Google Maps links.
+- **WhatsApp** opens a chat with an optional message. Include the country code.
+- **Email** prepares a draft with an optional subject and message.
+- **Phone** opens the dialer.
+- **SMS** prepares a text message.
+- **Social profiles** generate links from usernames for Instagram, Facebook, LinkedIn, TikTok, YouTube, X, GitHub and Telegram.
 
 ### Technical Features
 
@@ -35,7 +40,8 @@ Unlike other QR code generators that create shortened links tied to their servic
 - **📱 Responsive Design**: Works on all devices
 - **🌍 Multi-language**: English and Spanish support
 - **🔧 Advanced Options**: Error correction, mask patterns, versions
-- **💾 Multiple Formats**: Download as PNG images
+- **PNG and SVG exports** work locally in both the browser and the desktop app. SVG keeps the QR modules vector-based and embeds a raster copy of the logo. Its longest side covers a quarter of the QR width.
+- **Automatic verification** uses jsQR to decode the rendered image, including colors and the logo, and compares the result with the original content. If it cannot confirm a match, LibreQR shows a warning and still allows export. Test the printed code with a phone before distributing it.
 
 ## 🛠️ Technology Stack
 
@@ -91,6 +97,9 @@ npm run make
 `npm run typecheck` runs TypeScript 7 through the `@typescript/native` npm alias. ESLint and Webpack's type checker use the TypeScript 6 API through Microsoft's `@typescript/typescript6` compatibility package.
 
 ```bash
+# Test QR content generation
+npm test
+
 # Check types with TypeScript 7
 npm run typecheck
 

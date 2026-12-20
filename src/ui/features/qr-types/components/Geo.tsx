@@ -1,12 +1,13 @@
 import { ChangeEvent, useEffect } from "react"
 
-import Box from "@mui/material/Box"
 import Button from "@mui/material/Button"
 import Divider from "@mui/material/Divider"
 import Grid from "@mui/material/Grid"
 import TextField from "@mui/material/TextField"
 import Typography from "@mui/material/Typography"
 
+import MenuItem from "@mui/material/MenuItem"
+import { geoPayload } from "../../../../qr/payloads"
 import QRWorkspace from "@ui/components/layout/QRWorkspace"
 import geoSelector from "@ui/store/connectors/geoConnect"
 import { useTranslation } from "@ui/hooks"
@@ -20,19 +21,13 @@ interface GeoProps extends Partial<GeoState> {
     }
 }
 
-const Geo = ({ latitude, longitude, altitude, label, actions }: GeoProps) => {
+const Geo = ({ latitude, longitude, altitude, label, format = "geo", actions }: GeoProps) => {
     const { t } = useTranslation()
 
-    // RFC 5870
-    const geoQRCode = `geo:${latitude},${longitude}${altitude ? `,${altitude}` : ""}${label ? `;u=${encodeURIComponent(label)}` : ""}`
-
+    const text = geoPayload({ latitude, longitude, altitude, label, format })
     useEffect(() => {
-        const isValid = latitude != null && longitude != null && !isNaN(latitude) && !isNaN(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
-        actions?.setCommon({
-            text: geoQRCode,
-            canShow: isValid,
-        })
-    }, [geoQRCode, actions, latitude, longitude])
+        actions?.setCommon({ text, canShow: !!text })
+    }, [text, actions])
 
     const handleChangeLatitude = (event: ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value
@@ -58,7 +53,7 @@ const Geo = ({ latitude, longitude, altitude, label, actions }: GeoProps) => {
                     actions?.setGeo({
                         latitude: position.coords.latitude,
                         longitude: position.coords.longitude,
-                        altitude: position.coords.altitude || undefined,
+                        altitude: position.coords.altitude ?? undefined,
                     })
                 },
                 (error) => {
@@ -87,7 +82,21 @@ const Geo = ({ latitude, longitude, altitude, label, actions }: GeoProps) => {
                     {t("qrTypes.geo.useCurrentLocation")}
                 </Button>
             </Grid>
-            <Box sx={{ gap: 2, display: "flex", flexWrap: "wrap" }}>
+            <Grid container spacing={2}>
+                <Grid size={12}>
+                    <TextField
+                        label={t("qrTypes.geo.format")}
+                        select
+                        fullWidth
+                        size="small"
+                        value={format}
+                        onChange={(e) => actions?.setGeo({ format: e.target.value as GeoState["format"] })}
+                    >
+                        <MenuItem value="geo">{t("qrTypes.geo.coordinates")}</MenuItem>
+                        <MenuItem value="label">{t("qrTypes.geo.namedPlace")}</MenuItem>
+                        <MenuItem value="maps">Google Maps</MenuItem>
+                    </TextField>
+                </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                         label={t("qrTypes.geo.latitude")}
@@ -126,35 +135,40 @@ const Geo = ({ latitude, longitude, altitude, label, actions }: GeoProps) => {
                         fullWidth
                     />
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        label={t("qrTypes.geo.altitude")}
-                        variant="outlined"
-                        size="small"
-                        type="number"
-                        value={altitude ?? ""}
-                        onChange={handleChangeAltitude}
-                        slotProps={{
-                            htmlInput: {
-                                step: "any",
-                            },
-                        }}
-                        helperText={t("qrTypes.geo.altitudeHelper")}
-                        fullWidth
-                    />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                        label={t("qrTypes.geo.label")}
-                        variant="outlined"
-                        size="small"
-                        value={label}
-                        onChange={handleChangeLabel}
-                        helperText={t("qrTypes.geo.labelHelper")}
-                        fullWidth
-                    />
-                </Grid>
-            </Box>
+                {format === "geo" && (
+                    <Grid size={12}>
+                        <TextField
+                            label={t("qrTypes.geo.altitude")}
+                            variant="outlined"
+                            size="small"
+                            type="number"
+                            value={altitude ?? ""}
+                            onChange={handleChangeAltitude}
+                            slotProps={{
+                                htmlInput: {
+                                    step: "any",
+                                },
+                            }}
+                            helperText={t("qrTypes.geo.altitudeHelper")}
+                            fullWidth
+                        />
+                    </Grid>
+                )}
+                {format === "label" && (
+                    <Grid size={12}>
+                        <TextField
+                            required
+                            label={t("qrTypes.geo.label")}
+                            variant="outlined"
+                            size="small"
+                            value={label}
+                            onChange={handleChangeLabel}
+                            helperText={t("qrTypes.geo.labelHelper")}
+                            fullWidth
+                        />
+                    </Grid>
+                )}
+            </Grid>
             <Grid size={12}>
                 <Typography variant="caption" color="textSecondary" sx={{ mt: 1 }}>
                     {t("qrTypes.geo.compatibility")}

@@ -1,44 +1,18 @@
-import { CommonState } from "@ui/store/slices/commonSlice"
-import { QRCodeMaskPattern, toDataURL } from "qrcode"
-export { default as preview } from "./preview"
-
-interface QROptions {
-    text: string
-    size: number
-    margin?: number
-    moduleColor?: string
-    backgroudnColor?: string
-    maskPattern?: number
-    version?: number
-    scale?: number
-    errorCorrectionLevel?: CommonState["errorCorrectionLevel"]
+// Run the decoder on the rendered pixels, including colors and logo.
+export const verifyPixels = async (pixels: ImageData, text: string) => {
+    try {
+        const { default: jsQR } = await import("jsqr")
+        return jsQR(pixels.data, pixels.width, pixels.height)?.data === text
+    } catch {
+        return false
+    }
 }
 
-export const createQRDataURL = ({
-    text,
-    size,
-    margin = 2,
-    moduleColor = "#000000",
-    backgroudnColor = "#FFFFFF",
-    maskPattern,
-    version,
-    scale,
-    errorCorrectionLevel = "H",
-}: QROptions): Promise<string> => {
-    const baseOptions = {
-        // Use scale OR width, not both (scale takes priority)
-        ...(scale !== undefined ? { scale } : { width: size }),
-        errorCorrectionLevel,
-        margin,
-        color: { dark: moduleColor, light: backgroudnColor },
-    }
-
-    // Add advanced options only if they are valid
-    const options = {
-        ...baseOptions,
-        maskPattern: maskPattern as QRCodeMaskPattern,
-        version,
-    }
-
-    return toDataURL(text, options) as Promise<string>
+export const verifyQR = (canvas: HTMLCanvasElement, text: string) => {
+    const sample = document.createElement("canvas")
+    const size = Math.min(canvas.width, 1024)
+    sample.width = sample.height = size
+    const ctx = sample.getContext("2d")!
+    ctx.drawImage(canvas, 0, 0, size, size)
+    return verifyPixels(ctx.getImageData(0, 0, size, size), text)
 }

@@ -9,108 +9,56 @@ import EventIcon from "@mui/icons-material/Event"
 import LinkIcon from "@mui/icons-material/Link"
 import LocationOnIcon from "@mui/icons-material/LocationOn"
 import WifiIcon from "@mui/icons-material/Wifi"
+import WhatsAppIcon from "@mui/icons-material/WhatsApp"
+import AlternateEmailIcon from "@mui/icons-material/AlternateEmail"
+import SmsIcon from "@mui/icons-material/Sms"
+import PhoneIcon from "@mui/icons-material/Phone"
+import ShareIcon from "@mui/icons-material/Share"
 import Grid from "@mui/material/Grid"
 
 import { useDispatch, useTranslation } from "@ui/hooks"
 import { setCommon } from "@ui/store/slices/commonSlice"
 
-const views = {
-    Base: {
-        component: lazy(async () => import("@ui/features/qr-types/components/UrlOrText")),
-        label: "qrTypes.selector.urlOrText.label",
-        icon: LinkIcon,
-        description: "qrTypes.selector.urlOrText.description",
-        urlKey: "",
-    },
-    WiFi: {
-        component: lazy(async () => import("@ui/features/qr-types/components/WiFi")),
-        label: "qrTypes.selector.wifi.label",
-        icon: WifiIcon,
-        description: "qrTypes.selector.wifi.description",
-        urlKey: "wifi",
-    },
-    Geo: {
-        component: lazy(async () => import("@ui/features/qr-types/components/Geo")),
-        label: "qrTypes.selector.geo.label",
-        icon: LocationOnIcon,
-        description: "qrTypes.selector.geo.description",
-        urlKey: "geo",
-    },
-    VCard: {
-        component: lazy(async () => import("@ui/features/qr-types/components/VCard")),
-        label: "qrTypes.selector.vcard.label",
-        icon: ContactsIcon,
-        description: "qrTypes.selector.vcard.description",
-        urlKey: "vcard",
-    },
-    VCalendar: {
-        component: lazy(async () => import("@ui/features/qr-types/components/VCalendar")),
-        label: "qrTypes.selector.vcalendar.label",
-        icon: EventIcon,
-        description: "qrTypes.selector.vcalendar.description",
-        urlKey: "vcalendar",
-    },
-}
+const UrlOrText = lazy(() => import("@ui/features/qr-types/components/UrlOrText"))
+const WiFi = lazy(() => import("@ui/features/qr-types/components/WiFi"))
+const Geo = lazy(() => import("@ui/features/qr-types/components/Geo"))
+const VCard = lazy(() => import("@ui/features/qr-types/components/VCard"))
+const VCalendar = lazy(() => import("@ui/features/qr-types/components/VCalendar"))
+const Contact = lazy(() => import("@ui/features/qr-types/components/Contact"))
 
-const urlToViewMap: Record<string, keyof typeof views> = {
-    wifi: "WiFi",
-    geo: "Geo",
-    vcard: "VCard",
-    vcalendar: "VCalendar",
+const views = [
+    { key: "urlOrText", icon: LinkIcon, form: <UrlOrText /> },
+    { key: "wifi", icon: WifiIcon, form: <WiFi /> },
+    { key: "geo", icon: LocationOnIcon, form: <Geo /> },
+    { key: "vcard", icon: ContactsIcon, form: <VCard /> },
+    { key: "vcalendar", icon: EventIcon, form: <VCalendar /> },
+    { key: "whatsapp", icon: WhatsAppIcon, form: <Contact type="whatsapp" /> },
+    { key: "email", icon: AlternateEmailIcon, form: <Contact type="email" /> },
+    { key: "phone", icon: PhoneIcon, form: <Contact type="phone" /> },
+    { key: "sms", icon: SmsIcon, form: <Contact type="sms" /> },
+    { key: "social", icon: ShareIcon, form: <Contact type="social" /> },
+] as const
+
+const currentView = () => {
+    const type = new URLSearchParams(window.location.search).get("type")
+    return views.find((view) => view.key === type) ?? views[0]
 }
 
 const QRTypeSelector = () => {
     const { t } = useTranslation()
     const dispatch = useDispatch()
-    const viewsKeys = Object.keys(views) as (keyof typeof views)[]
-
-    const getInitialView = (): keyof typeof views => {
-        const urlParams = new URLSearchParams(window.location.search)
-        const typeParam = urlParams.get("type")
-
-        if (typeParam && urlToViewMap[typeParam]) {
-            return urlToViewMap[typeParam]
-        }
-
-        return viewsKeys[0] as keyof typeof views
-    }
-
-    const [selectedView, setSelectedView] = useState<keyof typeof views>(getInitialView)
-    const Component = views[selectedView].component
-
-    const handleViewChange = (viewKey: keyof typeof views) => {
-        const urlKey = views[viewKey].urlKey
-        let qs = ""
-        if (urlKey) {
-            qs = `?type=${urlKey}`
-        }
-        const newURL = `${window.location.pathname}${qs}`
-        window.history.pushState(null, "", newURL)
-
-        setSelectedView(viewKey)
-        reset()
-    }
-
-    const reset = useCallback(() => {
+    const [selectedView, setSelectedView] = useState(currentView)
+    const selectView = useCallback(() => {
+        const next = currentView()
+        if (next === selectedView) return
         dispatch(setCommon({ text: "", canShow: false }))
-    }, [dispatch])
+        setSelectedView(next)
+    }, [dispatch, selectedView])
 
     useEffect(() => {
-        const handlePopState = () => {
-            const urlParams = new URLSearchParams(window.location.search)
-            const typeParam = urlParams.get("type")
-
-            if (typeParam && urlToViewMap[typeParam]) {
-                setSelectedView(urlToViewMap[typeParam])
-            } else {
-                setSelectedView(viewsKeys[0] as keyof typeof views)
-            }
-            reset()
-        }
-
-        window.addEventListener("popstate", handlePopState)
-        return () => window.removeEventListener("popstate", handlePopState)
-    }, [reset, viewsKeys])
+        window.addEventListener("popstate", selectView)
+        return () => window.removeEventListener("popstate", selectView)
+    }, [selectView])
 
     return (
         <Grid container spacing={3}>
@@ -120,41 +68,23 @@ const QRTypeSelector = () => {
                 </Typography>
                 <Box
                     sx={{
-                        display: "flex",
-                        gap: 2,
-                        pb: 1,
-                        pt: 2,
-                        pl: 1,
-                        overflowX: "auto",
-                        "&::-webkit-scrollbar": {
-                            height: 8,
-                        },
-                        "&::-webkit-scrollbar-track": {
-                            backgroundColor: "grey.100",
-                            borderRadius: 1,
-                        },
-                        "&::-webkit-scrollbar-thumb": {
-                            backgroundColor: "grey.400",
-                            borderRadius: 1,
-                            "&:hover": {
-                                backgroundColor: "grey.500",
-                            },
-                        },
+                        display: "grid",
+                        gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(5,minmax(0,1fr))" },
+                        gap: { xs: 1, md: 2 },
+                        py: 1,
                     }}
                 >
-                    {viewsKeys.map((key) => {
-                        const view = views[key]
-                        const IconComponent = view.icon
-                        const isSelected = selectedView === key
-
-                        const urlKey = view.urlKey
-                        const href = urlKey ? `?type=${urlKey}` : window.location.pathname
+                    {views.map((view) => {
+                        const { key, icon: IconComponent } = view
+                        const isSelected = selectedView === view
+                        const href = key === "urlOrText" ? window.location.pathname : `?type=${key}`
 
                         return (
                             <Card
                                 key={key}
                                 component="a"
                                 href={href}
+                                aria-current={isSelected ? "page" : undefined}
                                 sx={{
                                     cursor: "pointer",
                                     transition: "all 0.2s ease-in-out",
@@ -174,13 +104,13 @@ const QRTypeSelector = () => {
                                         outline: (theme) => `2px solid ${theme.palette.primary.main}`,
                                         outlineOffset: "2px",
                                     },
-                                    minWidth: { xs: 140, sm: 160, md: 180 },
-                                    maxWidth: { xs: 140, sm: 160, md: 180 },
-                                    flexShrink: 0,
+                                    minWidth: 0,
                                 }}
                                 onClick={(e) => {
                                     e.preventDefault()
-                                    handleViewChange(key)
+                                    if (isSelected) return
+                                    window.history.pushState(null, "", href)
+                                    selectView()
                                 }}
                             >
                                 <CardContent
@@ -188,17 +118,19 @@ const QRTypeSelector = () => {
                                         textAlign: "center",
                                         p: { xs: 1, sm: 1.5 },
                                         display: "flex",
-                                        flexDirection: "column",
+                                        flexDirection: { xs: "row", sm: "column" },
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        height: { xs: 100, sm: 120, md: 130 },
+                                        minHeight: { xs: 52, sm: 95, md: 115 },
+                                        "&:last-child": { pb: { xs: 1, sm: 1.5 } },
                                     }}
                                 >
                                     <IconComponent
                                         sx={{
                                             fontSize: { xs: 24, sm: 28, md: 32 },
                                             color: isSelected ? "primary.main" : "text.secondary",
-                                            mb: 0.5,
+                                            mr: { xs: 1, sm: 0 },
+                                            mb: { xs: 0, sm: 0.5 },
                                             transition: "color 0.2s ease-in-out",
                                         }}
                                     />
@@ -213,7 +145,7 @@ const QRTypeSelector = () => {
                                             mb: { xs: 0, sm: 0.5 },
                                         }}
                                     >
-                                        {t(view.label as Parameters<typeof t>[0])}
+                                        {t(`qrTypes.selector.${key}.label`)}
                                     </Typography>
                                     <Typography
                                         variant="caption"
@@ -225,7 +157,7 @@ const QRTypeSelector = () => {
                                             display: { xs: "none", md: "block" },
                                         }}
                                     >
-                                        {t(view.description as Parameters<typeof t>[0])}
+                                        {t(`qrTypes.selector.${key}.description`)}
                                     </Typography>
                                 </CardContent>
                             </Card>
@@ -234,7 +166,9 @@ const QRTypeSelector = () => {
                 </Box>
             </Grid>
             <Grid size={12}>
-                <Suspense fallback={<CircularProgress />}>{selectedView && <Component />}</Suspense>
+                <Suspense key={selectedView.key} fallback={<CircularProgress />}>
+                    {selectedView.form}
+                </Suspense>
             </Grid>
         </Grid>
     )

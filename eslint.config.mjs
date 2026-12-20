@@ -9,7 +9,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default defineConfig(
-    globalIgnores([".webpack/", ".husky/", "dist-web/", "out/"]),
+    globalIgnores([".webpack/", ".husky/", "dist-web/", "out/", "ds-bundle/", ".ds-sync/", ".design-sync/.cache/"]),
     js.configs.recommended,
     {
         languageOptions: { globals: { ...globals.browser, ...globals.node } },
@@ -39,6 +39,11 @@ export default defineConfig(
                 },
             ],
         },
+    },
+    {
+        files: [".design-sync/previews/*.tsx"],
+        // The design preview host supplies the generated libreqr module.
+        settings: { "import-x/core-modules": ["libreqr"] },
     },
     prettier
 )

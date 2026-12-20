@@ -1,10 +1,15 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit"
 
+import type { SocialProfile } from "../../../qr/payloads"
+
+export type ContactField = { id: string; value: string } & ({ type: "phone" | "email" } | { type: "social"; network: SocialProfile["network"] })
+
 export interface VCardState {
     firstName: string
     lastName: string
     organization?: string
     title?: string
+    contacts?: ContactField[]
     phone?: string
     email?: string
     website?: string
@@ -23,6 +28,7 @@ const initialState: VCardState = {
     lastName: "",
     organization: "",
     title: "",
+    contacts: [],
     phone: "",
     email: "",
     website: "",

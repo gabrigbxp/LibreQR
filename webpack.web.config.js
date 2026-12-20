@@ -100,6 +100,13 @@ module.exports = (_env, argv) => {
             splitChunks: {
                 chunks: "all",
                 cacheGroups: {
+                    // Load the decoder only when a QR is rendered.
+                    decoder: {
+                        test: /[\\/]node_modules[\\/]jsqr[\\/]/,
+                        name: "qr-decoder",
+                        priority: 10,
+                        chunks: "async",
+                    },
                     vendor: {
                         test: /[\\/]node_modules[\\/]/,
                         name: "vendors",

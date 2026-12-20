@@ -3,3 +3,9 @@ body {
     margin: auto;
     padding: 2rem;
 }
+
+@media (max-width: 599px) {
+    body {
+        padding: 0;
+    }
+}

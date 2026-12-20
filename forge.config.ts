@@ -46,6 +46,8 @@ const config: ForgeConfig = {
     plugins: [
         new AutoUnpackNativesPlugin({}),
         new WebpackPlugin({
+            // QR previews and uploaded logos use local object URLs.
+            devContentSecurityPolicy: "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:",
             devServer: {
                 hot: true,
                 liveReload: false,

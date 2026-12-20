@@ -55,7 +55,7 @@ try {
     const fatal = errors.filter((l) => !/error TS4\d{3}\b/.test(l))
     if (!errors.length || fatal.length) {
         process.stderr.write(out)
-        throw new Error("tsc declaration emit failed")
+        throw new Error("tsc declaration emit failed", { cause: e })
     }
     for (const l of errors) console.warn(`! tsc (tolerated, declaration emit only): ${l}`)
 }

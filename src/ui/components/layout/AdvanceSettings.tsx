@@ -63,7 +63,7 @@ const AdvanceSettings = () => {
                                             return
                                         }
                                         const numValue = +value
-                                        if (!isNaN(numValue) && numValue >= 0 && numValue <= 7) {
+                                        if (Number.isInteger(numValue) && numValue >= 0 && numValue <= 7) {
                                             dispatch(setCommon({ maskPattern: numValue }))
                                         }
                                     }}
@@ -91,7 +91,7 @@ const AdvanceSettings = () => {
                                             return
                                         }
                                         const numValue = +value
-                                        if (!isNaN(numValue) && numValue >= 1 && numValue <= 40) {
+                                        if (Number.isInteger(numValue) && numValue >= 1 && numValue <= 40) {
                                             dispatch(setCommon({ version: numValue }))
                                         }
                                     }}
@@ -119,7 +119,7 @@ const AdvanceSettings = () => {
                                             return
                                         }
                                         const numValue = +value
-                                        if (!isNaN(numValue) && numValue > 0) {
+                                        if (Number.isInteger(numValue) && numValue > 0) {
                                             dispatch(setCommon({ scale: numValue }))
                                         }
                                     }}

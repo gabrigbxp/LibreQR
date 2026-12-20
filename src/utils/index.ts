@@ -1,1 +1,1 @@
-export { isElectron, isWeb, webAPI, API as unifiedAPI } from "./environment"
+export { isElectron, isWeb } from "./environment"

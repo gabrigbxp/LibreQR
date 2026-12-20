@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit"
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 
 // QR Code capacity table based on error correction level and version
 const QR_CAPACITY = {
@@ -85,7 +85,7 @@ export interface CommonState {
     text: string
     canShow: boolean
     size: number
-    preview: string
+    format: "png" | "svg"
     hasLogo: boolean
     logoContent: string | null
     logoRadius: number
@@ -104,7 +104,7 @@ const initialState: CommonState = {
     text: "",
     canShow: false,
     size: 500,
-    preview: "",
+    format: "png",
     hasLogo: false,
     logoContent: null,
     logoRadius: 0,
@@ -126,7 +126,6 @@ export const commonSlice = createSlice({
         setCommon: (state, action: PayloadAction<Partial<CommonState>>) => {
             const newState = { ...state, ...action.payload }
             newState.characterLimit = calculateCharacterLimit(newState.errorCorrectionLevel, newState.version, newState.text)
-            newState.text = newState.text.substring(0, newState.characterLimit)
             return newState
         },
         resetAdvancedSettings: (state) => {
@@ -138,7 +137,6 @@ export const commonSlice = createSlice({
                 errorCorrectionLevel: "H",
             }
             newState.characterLimit = calculateCharacterLimit("H", undefined, state.text)
-            newState.text = newState.text.substring(0, newState.characterLimit)
             return newState
         },
     },

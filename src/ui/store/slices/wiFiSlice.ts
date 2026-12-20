@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit"
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 
 export interface WiFiState {
     ssid: string
@@ -18,7 +18,11 @@ export const wiFiSlice = createSlice({
     name: "wiFi",
     initialState,
     reducers: {
-        setWiFi: (state, action: PayloadAction<Partial<WiFiState>>) => ({ ...state, ...action.payload }),
+        setWiFi: (state, action: PayloadAction<Partial<WiFiState>>) => ({
+            ...state,
+            ...action.payload,
+            ...(action.payload.encryptation === "nopass" && { password: "" }),
+        }),
     },
 })
 

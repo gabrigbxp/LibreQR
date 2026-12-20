@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react"
 import Alert from "@mui/material/Alert"
 import Box from "@mui/material/Box"
 import Button from "@mui/material/Button"
@@ -8,6 +8,7 @@ import FormControlLabel from "@mui/material/FormControlLabel"
 import FormGroup from "@mui/material/FormGroup"
 import Grid from "@mui/material/Grid"
 import IconButton from "@mui/material/IconButton"
+import MenuItem from "@mui/material/MenuItem"
 import Modal from "@mui/material/Modal"
 import Paper from "@mui/material/Paper"
 import Slider from "@mui/material/Slider"
@@ -25,9 +26,10 @@ import { useDropzone } from "react-dropzone"
 
 import ColorPickerField from "@ui/components/common/ColorPickerField"
 import { useDispatch, useSelector, useTranslation } from "@ui/hooks"
-import useDebouncedCallback from "@ui/hooks/useDebouncedCallback"
 import { setCommon } from "@ui/store/slices/commonSlice"
-import { API } from "@utils/environment"
+import { isWeb } from "@utils/environment"
+import { preview, readLogo, type QRPreview } from "../../../qr/preview"
+import createFile from "../../../qr/createFile"
 import AdvanceSettings from "./AdvanceSettings"
 
 interface QRWorkspaceProps {
@@ -46,73 +48,92 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
         logoRadius,
         margin,
         maskPattern,
-        preview,
+        format,
         scale,
         size,
         text,
         version,
     } = useSelector((state) => state.common)
     const dispatch = useDispatch()
-    const qrImageRef = useRef<HTMLImageElement>(null)
-    // At 100% roundness the radius is a quarter of the logo's longest side.
-    const radiusPercent = logoRadius / 4
     const { t } = useTranslation()
     const [isCharacterLimitModalOpen, setIsCharacterLimitModalOpen] = useState(false)
-    const [isPortraitLogo, setIsPortraitLogo] = useState(false)
+    const [logoStatus, setLogoStatus] = useState<"loading" | "error" | "idle">("idle")
+    const [saveError, setSaveError] = useState(false)
+    const [saving, setSaving] = useState(false)
+    const uploadIdRef = useRef(0)
 
-    const handleFileChange = (files: File[]) => {
-        const reader = new FileReader()
-        reader.onload = () => {
-            dispatch(setCommon({ logoContent: reader.result as string }))
+    const handleFileChange = async ([file]: File[]) => {
+        const id = ++uploadIdRef.current
+        setLogoStatus("loading")
+        dispatch(setCommon({ logoContent: null }))
+        try {
+            const content = await readLogo(file)
+            if (id !== uploadIdRef.current) return
+            dispatch(setCommon({ logoContent: content }))
+            setLogoStatus("idle")
+        } catch {
+            if (id === uploadIdRef.current) setLogoStatus("error")
         }
-        reader.readAsDataURL(files[0])
     }
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDropAccepted: handleFileChange,
+        onDropRejected: () => {
+            uploadIdRef.current++
+            setLogoStatus("error")
+        },
         accept: { "image/*": [] },
         multiple: false,
     })
 
-    const updatePreview = useCallback(async () => {
-        if (text && size) {
-            API.preview({ text, size, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel }).then((preview) => {
-                dispatch(setCommon({ preview }))
-            })
-        } else {
-            dispatch(setCommon({ preview: "" }))
-        }
-    }, [text, size, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel, dispatch])
+    const options = useMemo(() => {
+        if (!text || !canShow || (hasLogo && logoStatus !== "idle")) return null
+        return { text, size, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel, logoContent: hasLogo ? logoContent : null, logoRadius }
+    }, [text, canShow, size, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel, hasLogo, logoContent, logoRadius, logoStatus])
 
-    const debouncedUpdatePreview = useDebouncedCallback(updatePreview, 300)
+    const [result, setResult] = useState<{ options: typeof options; qr?: QRPreview; url?: string }>()
+    const current = options && result?.options === options ? result : null
+    const qr = current?.qr
 
     useEffect(() => {
-        debouncedUpdatePreview()
-    }, [debouncedUpdatePreview])
-
-    const handleClickGenerateQr = () => {
-        API.saveDialog("qr.png").then((file) => {
-            if (!file.canceled && file.filePath) {
-                const logoSize = (qrImageRef.current?.naturalWidth || size) / 4
-                const logo = hasLogo && logoContent ? { content: logoContent, radius: (logoSize * radiusPercent) / 100 } : undefined
-                API.create({ text, size, logo, fileName: file.filePath, margin, moduleColor, backgroudnColor, maskPattern, version, scale, errorCorrectionLevel })
+        if (!options) return
+        let active = true
+        let url: string | undefined
+        const timer = setTimeout(async () => {
+            try {
+                const qr = await preview(options)
+                if (!active) return
+                url = URL.createObjectURL(qr.png)
+                setResult({ options, qr, url })
+            } catch {
+                if (active) setResult({ options })
             }
-        })
+        }, 250)
+        return () => {
+            active = false
+            clearTimeout(timer)
+            if (url) URL.revokeObjectURL(url)
+        }
+    }, [options])
+
+    const handleClickGenerateQr = async () => {
+        if (!qr || saving) return
+        setSaving(true)
+        setSaveError(false)
+        try {
+            await createFile(qr, format)
+        } catch {
+            setSaveError(true)
+        } finally {
+            setSaving(false)
+        }
     }
 
     const handleChangeSize = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const newSize = +event.target.value
-        if (!isNaN(newSize)) dispatch(setCommon({ size: newSize < 100 ? 100 : newSize }))
+        if (Number.isInteger(newSize)) dispatch(setCommon({ size: Math.min(3000, Math.max(100, newSize)) }))
     }
     const handleChangeRadius = (_: Event, value: number | number[]) => dispatch(setCommon({ logoRadius: +value }))
-
-    const handlemoduleColorChange = useDebouncedCallback((color: string) => {
-        dispatch(setCommon({ moduleColor: color }))
-    }, 100)
-
-    const handlebackgroudnColorChange = useDebouncedCallback((color: string) => {
-        dispatch(setCommon({ backgroudnColor: color }))
-    }, 100)
 
     const currentLength = text.length
     const isNearLimit = currentLength > characterLimit * 0.8
@@ -163,7 +184,7 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                                     fullWidth
                                     slotProps={{
                                         htmlInput: {
-                                            step: "any",
+                                            step: 1,
                                             min: 100,
                                             max: 3000,
                                         },
@@ -177,7 +198,7 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                                     value={margin}
                                     onChange={(e) => {
                                         const newMargin = +e.target.value
-                                        if (!isNaN(newMargin) && newMargin >= 0) {
+                                        if (Number.isInteger(newMargin) && newMargin >= 0 && newMargin <= 10) {
                                             dispatch(setCommon({ margin: newMargin }))
                                         }
                                     }}
@@ -214,10 +235,20 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                         </Box>
                         <Grid container spacing={2}>
                             <Grid size={{ xs: 12, sm: 6 }}>
-                                <ColorPickerField label={t("qr.moduleColor")} value={moduleColor} onChange={handlemoduleColorChange} helperText={""} />
+                                <ColorPickerField
+                                    label={t("qr.moduleColor")}
+                                    value={moduleColor}
+                                    onChange={(color) => dispatch(setCommon({ moduleColor: color }))}
+                                    helperText={""}
+                                />
                             </Grid>
                             <Grid size={{ xs: 12, sm: 6 }}>
-                                <ColorPickerField label={t("qr.backgroudnColor")} value={backgroudnColor} onChange={handlebackgroudnColorChange} helperText={""} />
+                                <ColorPickerField
+                                    label={t("qr.backgroudnColor")}
+                                    value={backgroudnColor}
+                                    onChange={(color) => dispatch(setCommon({ backgroudnColor: color }))}
+                                    helperText={""}
+                                />
                             </Grid>
                         </Grid>
                     </CardContent>
@@ -236,39 +267,39 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                                 label={t("qr.includeLogo")}
                             />
                         </FormGroup>
-                        {hasLogo &&
-                            (API.isWeb ? (
-                                <Alert severity="info" sx={{ mt: 2 }}>
-                                    <strong>{t("general.warning")}:</strong> {t("qr.logoWebWarning")}
-                                </Alert>
-                            ) : (
-                                <Grid container spacing={2} sx={{ mt: 1 }}>
-                                    <Grid size={{ xs: 12, sm: 8 }}>
-                                        <Box {...getRootProps()}>
-                                            <Button role="button" variant="outlined" startIcon={<Image />} fullWidth sx={{ py: 2 }}>
-                                                {isDragActive ? t("qr.dropLogoActive") : t("qr.dropLogo")}
-                                                <input {...getInputProps()} />
-                                            </Button>
-                                        </Box>
-                                    </Grid>
-                                    {logoContent && (
-                                        <Grid size={{ xs: 12, sm: 4 }}>
-                                            <Typography variant="subtitle2" gutterBottom>
-                                                {t("qr.roundCorner")}
-                                            </Typography>
-                                            <Stack spacing={2} direction="row" sx={{ alignItems: "center" }}>
-                                                <Box component="span" sx={{ fontSize: "0.75rem" }}>
-                                                    0%
-                                                </Box>
-                                                <Slider aria-label={t("qr.radiusLabel")} value={logoRadius} onChange={handleChangeRadius} min={0} max={100} />
-                                                <Box component="span" sx={{ fontSize: "0.75rem" }}>
-                                                    100%
-                                                </Box>
-                                            </Stack>
-                                        </Grid>
-                                    )}
+                        {hasLogo && (
+                            <Grid container spacing={2} sx={{ mt: 1 }}>
+                                <Grid size={{ xs: 12, sm: 8 }}>
+                                    <Box {...getRootProps()}>
+                                        <Button role="button" variant="outlined" startIcon={<Image />} fullWidth sx={{ py: 2 }}>
+                                            {isDragActive ? t("qr.dropLogoActive") : t("qr.dropLogo")}
+                                            <input {...getInputProps()} />
+                                        </Button>
+                                    </Box>
                                 </Grid>
-                            ))}
+                                {logoContent && (
+                                    <Grid size={{ xs: 12, sm: 4 }}>
+                                        <Typography variant="subtitle2" gutterBottom>
+                                            {t("qr.roundCorner")}
+                                        </Typography>
+                                        <Stack spacing={2} direction="row" sx={{ alignItems: "center" }}>
+                                            <Box component="span" sx={{ fontSize: "0.75rem" }}>
+                                                0%
+                                            </Box>
+                                            <Slider aria-label={t("qr.radiusLabel")} value={logoRadius} onChange={handleChangeRadius} min={0} max={100} />
+                                            <Box component="span" sx={{ fontSize: "0.75rem" }}>
+                                                100%
+                                            </Box>
+                                        </Stack>
+                                    </Grid>
+                                )}
+                            </Grid>
+                        )}
+                        {hasLogo && logoStatus === "error" && (
+                            <Alert severity="error" sx={{ mt: 1 }}>
+                                {t("qr.logoError")}
+                            </Alert>
+                        )}
                     </CardContent>
                 </Card>
             </Grid>
@@ -285,72 +316,59 @@ const QRWorkspace = ({ children }: QRWorkspaceProps) => {
                                 justifyContent: "center",
                                 alignItems: "center",
                                 minHeight: 200,
-                                bgcolor: preview && canShow ? "grey.50" : backgroudnColor,
+                                bgcolor: "background.default",
                                 borderRadius: 2,
                                 position: "relative",
                                 py: 2,
                             }}
                         >
-                            {preview && canShow ? (
-                                <Box sx={{ position: "relative", maxWidth: "100%" }}>
-                                    <img
-                                        ref={qrImageRef}
-                                        src={preview}
-                                        style={{
-                                            display: "block",
-                                            maxWidth: "100%",
-                                            height: "auto",
-                                            borderRadius: 8,
-                                        }}
-                                    />
-                                    {hasLogo && logoContent && (
-                                        <Box
-                                            sx={{
-                                                position: "absolute",
-                                                inset: 0,
-                                                m: "auto",
-                                                width: "25%",
-                                                height: "25%",
-                                                containerType: "size",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                            }}
-                                        >
-                                            <img
-                                                src={logoContent}
-                                                onLoad={({ currentTarget }) => setIsPortraitLogo(currentTarget.naturalHeight > currentTarget.naturalWidth)}
-                                                style={{
-                                                    width: isPortraitLogo ? "auto" : "100%",
-                                                    height: isPortraitLogo ? "100%" : "auto",
-                                                    borderRadius: `${radiusPercent}cqmin`,
-                                                }}
-                                            />
-                                        </Box>
-                                    )}
-                                </Box>
+                            {qr ? (
+                                <img src={current?.url} alt={t("general.preview")} style={{ display: "block", maxWidth: "100%", height: "auto" }} />
+                            ) : current ? (
+                                <Alert severity="error">{t("qr.renderError")}</Alert>
                             ) : (
-                                <Typography variant="body2" color={moduleColor}>
-                                    {t("qr.previewMessage")}
-                                </Typography>
+                                <Typography variant="body2">{t(options || (hasLogo && logoStatus === "loading") ? "qr.checking" : "qr.previewMessage")}</Typography>
                             )}
                         </Box>
+                        {qr && (
+                            <Alert sx={{ mt: 2 }} severity={qr.verified ? "success" : "warning"} role="status">
+                                {t(qr.verified ? "qr.verified" : "qr.unverified")}
+                            </Alert>
+                        )}
                     </CardContent>
                 </Card>
             </Grid>
             <AdvanceSettings />
             <Grid size={12}>
                 <Paper sx={{ p: 2, textAlign: "center" }}>
-                    <Button
-                        disabled={!preview || !canShow}
-                        variant="contained"
-                        onClick={handleClickGenerateQr}
-                        size="large"
-                        startIcon={<QrCodeIcon />}
-                        sx={{ minWidth: 200, py: 1.5 }}
-                    >
-                        {t(API.isWeb ? "general.downloadQr" : "general.generateQr")}
-                    </Button>
+                    <Stack spacing={2} direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "center", alignItems: "stretch" }}>
+                        <TextField
+                            select
+                            size="small"
+                            label={t("qr.format")}
+                            value={format}
+                            sx={{ minWidth: 210 }}
+                            onChange={(e) => dispatch(setCommon({ format: e.target.value === "svg" ? "svg" : "png" }))}
+                        >
+                            <MenuItem value="png">PNG</MenuItem>
+                            <MenuItem value="svg">SVG</MenuItem>
+                        </TextField>
+                        <Button
+                            disabled={!qr || saving}
+                            variant="contained"
+                            onClick={handleClickGenerateQr}
+                            size="large"
+                            startIcon={<QrCodeIcon />}
+                            sx={{ minWidth: 200, py: 1.5 }}
+                        >
+                            {t(isWeb() ? "general.downloadQr" : "general.generateQr")}
+                        </Button>
+                    </Stack>
+                    {saveError && (
+                        <Alert severity="error" sx={{ mt: 2 }} onClose={() => setSaveError(false)}>
+                            {t("qr.saveError")}
+                        </Alert>
+                    )}
                 </Paper>
             </Grid>
         </Grid>

@@ -1,50 +1,18 @@
 import { dialog, ipcMain } from "electron"
-import type { QRPreviewInfo, QRTextInfo } from "types/interface"
-import createFile from "./qr/createFile"
-import { preview } from "./qr/preview"
+import { writeFile } from "node:fs/promises"
+import { extname } from "node:path"
+import type { QRFormat } from "types/interface"
 
-ipcMain.handle("qr:generate", (_event, info: QRTextInfo) =>
-    createFile(
-        {
-            path: info.fileName ?? "",
-            text: info.text,
-            options: {
-                errorCorrectionLevel: info.errorCorrectionLevel || "H",
-                // Use scale OR width, not both (scale takes priority)
-                ...(info.scale !== undefined ? { scale: info.scale } : { width: info.size }),
-                type: "png",
-            },
-            logo: info.logo,
-            margin: info.margin,
-            moduleColor: info.moduleColor,
-            backgroudnColor: info.backgroudnColor,
-            maskPattern: info.maskPattern,
-            version: info.version,
-            errorCorrectionLevel: info.errorCorrectionLevel,
-        },
-        console.error
-    )
-)
-
-ipcMain.handle("qr:preview", (_event, info: QRPreviewInfo) =>
-    preview({
-        text: info.text,
-        size: info.size,
-        margin: info.margin,
-        moduleColor: info.moduleColor,
-        backgroudnColor: info.backgroudnColor,
-        maskPattern: info.maskPattern,
-        version: info.version,
-        scale: info.scale,
-        errorCorrectionLevel: info.errorCorrectionLevel,
+ipcMain.handle("qr:save", async (_event, format: QRFormat, data: Uint8Array) => {
+    if ((format !== "png" && format !== "svg") || !(data instanceof Uint8Array) || !data.length) throw new Error("Invalid QR file")
+    const { canceled, filePath } = await dialog.showSaveDialog({
+        defaultPath: `qr.${format}`,
+        filters: [{ name: format.toUpperCase(), extensions: [format] }],
     })
-)
-
-ipcMain.handle("dialog:save-file", async (_event, fileName: string) => {
-    const result = await dialog.showSaveDialog({
-        title: "Guardar imagen",
-        defaultPath: fileName,
-        filters: [{ name: "Imágenes", extensions: ["png"] }],
-    })
-    return result
+    if (canceled || !filePath) return
+    const extension = extname(filePath)
+    if (extension && extension.toLowerCase() !== "." + format) throw new Error("Unexpected file extension")
+    // The native dialog only confirms overwrites for the path that was selected.
+    if (!extension) await writeFile(`${filePath}.${format}`, data, { flag: "wx" })
+    else await writeFile(filePath, data)
 })

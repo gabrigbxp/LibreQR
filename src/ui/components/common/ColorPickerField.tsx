@@ -54,7 +54,7 @@ const ColorPickerField = ({ label, value: initialValue, onChange, helperText }: 
                     onChange={(e) => {
                         const hexColor = e.target.value
                         setValue(e.target.value)
-                        if (/^([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(hexColor)) {
+                        if (/^#?([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(hexColor)) {
                             onChange(!hexColor.startsWith("#") ? `#${hexColor}` : hexColor)
                         }
                     }}

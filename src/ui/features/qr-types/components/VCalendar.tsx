@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect } from "react"
+import { ChangeEvent, useEffect, useState } from "react"
 import Box from "@mui/material/Box"
 import Divider from "@mui/material/Divider"
 import FormControlLabel from "@mui/material/FormControlLabel"
@@ -7,6 +7,7 @@ import Switch from "@mui/material/Switch"
 import TextField from "@mui/material/TextField"
 import Typography from "@mui/material/Typography"
 
+import { calendarPayload } from "../../../../qr/payloads"
 import QRWorkspace from "@ui/components/layout/QRWorkspace"
 import { useTranslation } from "@ui/hooks"
 import vCalendarSelector from "@ui/store/connectors/vCalendarConnect"
@@ -23,96 +24,13 @@ interface VCalendarProps extends Partial<VCalendarState> {
 const VCalendar = ({ title, description, location, startDate, endDate, allDay, organizer, url, actions }: VCalendarProps) => {
     const { t } = useTranslation()
 
-    // Generate vCalendar format (iCalendar)
-    const generateVCalendar = (): string => {
-        if (!title || !startDate) return ""
-
-        // YYYYMMDDTHHMMSSZ
-        const formatDate = (dateStr: string, isAllDay = false): string => {
-            const date = new Date(dateStr)
-            if (isAllDay) {
-                return date.toISOString().split("T")[0].replace(/-/g, "")
-            }
-            return date
-                .toISOString()
-                .replace(/[-:]/g, "")
-                .replace(/\.\d{3}/, "")
-        }
-
-        const now = new Date()
-            .toISOString()
-            .replace(/[-:]/g, "")
-            .replace(/\.\d{3}/, "")
-
-        let vcal = "BEGIN:VCALENDAR\n"
-        vcal += "VERSION:2.0\n"
-        vcal += "PRODID:-//LibreQR//QR Calendar Event//EN\n"
-        vcal += "BEGIN:VEVENT\n"
-
-        // Unique ID
-        vcal += `UID:${now}@libreqr.com\n`
-
-        // Creation timestamp
-        vcal += `DTSTAMP:${now}\n`
-
-        // Start date
-        if (allDay) {
-            const startDateTime = new Date(startDate)
-            startDateTime.setDate(startDateTime.getDate() + 1)
-            vcal += `DTSTART;VALUE=DATE:${formatDate(startDateTime.toISOString(), true)}\n`
-        } else {
-            vcal += `DTSTART:${formatDate(startDate)}\n`
-        }
-
-        // End date
-        if (endDate) {
-            if (allDay) {
-                const endDateTime = new Date(endDate)
-                endDateTime.setDate(endDateTime.getDate() + 1)
-                vcal += `DTEND;VALUE=DATE:${formatDate(endDateTime.toISOString(), true)}\n`
-            } else {
-                vcal += `DTEND:${formatDate(endDate)}\n`
-            }
-        }
-
-        // Title (summary)
-        vcal += `SUMMARY:${title.replace(/\n/g, "\\n")}\n`
-
-        // Description
-        if (description) {
-            vcal += `DESCRIPTION:${description.replace(/\n/g, "\\n")}\n`
-        }
-
-        // Location
-        if (location) {
-            vcal += `LOCATION:${location.replace(/\n/g, "\\n")}\n`
-        }
-
-        // Organizer
-        if (organizer) {
-            vcal += `ORGANIZER:${organizer.includes("@") ? `mailto:${organizer}` : organizer}\n`
-        }
-
-        // URL
-        if (url) {
-            vcal += `URL:${url}\n`
-        }
-
-        vcal += "END:VEVENT\n"
-        vcal += "END:VCALENDAR"
-
-        return vcal
-    }
-
-    const vCalendarQRCode = generateVCalendar()
+    const [event] = useState(() => ({ uid: crypto.getRandomValues(new Uint32Array(4)).join("-") + "@libreqr", created: new Date() }))
+    const text = calendarPayload({ title, description, location, startDate, endDate, allDay, organizer, url }, event.uid, event.created)
+    const invalidEnd = !!(startDate && endDate && (allDay ? endDate < startDate : endDate <= startDate))
 
     useEffect(() => {
-        const isValid = !!(title && startDate)
-        actions?.setCommon({
-            text: vCalendarQRCode,
-            canShow: isValid,
-        })
-    }, [vCalendarQRCode, actions, title, startDate])
+        actions?.setCommon({ text, canShow: !!text })
+    }, [text, actions])
 
     const handleChange = (field: keyof VCalendarState) => (event: ChangeEvent<HTMLInputElement>) => {
         actions?.setVCalendar({ [field]: event.target.value })
@@ -183,6 +101,8 @@ const VCalendar = ({ title, description, location, startDate, endDate, allDay, o
                         size="small"
                         type={allDay ? "date" : "datetime-local"}
                         value={endDate || ""}
+                        error={invalidEnd}
+                        helperText={invalidEnd ? t("qrTypes.vcalendar.invalidEnd") : allDay ? t("qrTypes.vcalendar.inclusiveEnd") : ""}
                         onChange={handleChange("endDate")}
                         slotProps={{
                             inputLabel: {

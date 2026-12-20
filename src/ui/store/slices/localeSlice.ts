@@ -8,7 +8,7 @@ const detectBrowserLang = (): Locale => {
     return "en"
 }
 
-interface LocaleState {
+export interface LocaleState {
     current: Locale
 }
 
