@@ -39,7 +39,7 @@ Unlike other QR code generators that create shortened links tied to their servic
 
 ## 🛠️ Technology Stack
 
-- **Frontend**: React 19 + TypeScript 6
+- **Frontend**: React 19 + TypeScript 7
 - **UI Framework**: Material UI v9
 - **State Management**: Redux Toolkit
 - **Desktop App**: Electron
@@ -88,7 +88,12 @@ npm run make
 
 ### Development
 
+`npm run typecheck` runs TypeScript 7 through the `@typescript/native` npm alias. ESLint and Webpack's type checker use the TypeScript 6 API through Microsoft's `@typescript/typescript6` compatibility package.
+
 ```bash
+# Check types with TypeScript 7
+npm run typecheck
+
 # Run web version in development
 npm run web
 

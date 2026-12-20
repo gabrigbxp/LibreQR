@@ -1,22 +1,21 @@
 {
     "compilerOptions": {
-        "ignoreDeprecations": "6.0",
         "target": "ES6",
         "allowJs": true,
-        "module": "commonjs",
+        "module": "preserve",
         "skipLibCheck": true,
         "esModuleInterop": true,
         "noImplicitAny": true,
         "sourceMap": true,
-        "baseUrl": ".",
         "rootDir": "./src",
         "outDir": "dist",
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "paths": {
-            "@types/*": ["types/*"],
-            "@ui/*": ["src/ui/*"],
-            "@utils/*": ["src/utils/*"]
+            "types/*": ["./types/*"],
+            "@types/*": ["./types/*"],
+            "@ui/*": ["./src/ui/*"],
+            "@utils/*": ["./src/utils/*"]
         },
         "jsx": "react-jsx",
         "allowSyntheticDefaultImports": true,
