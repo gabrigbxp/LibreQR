@@ -80,7 +80,7 @@ module.exports = (_env, argv) => {
                 ],
             }),
             new ForkTsCheckerWebpackPlugin(),
-            isDevelopment && new ReactRefreshWebpackPlugin(),
+            isDevelopment && new ReactRefreshWebpackPlugin({ overlay: false }),
         ].filter(Boolean),
 
         devServer: {
