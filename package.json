@@ -1,7 +1,7 @@
 {
     "name": "libreqr",
     "productName": "LibreQR",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "100% free QR code generator with no intermediaries, ads, or restrictions. Generate WiFi, contact cards, calendar events, URLs, and more. Open source, privacy-focused, and works offline.",
     "keywords": [
         "qr-code",
