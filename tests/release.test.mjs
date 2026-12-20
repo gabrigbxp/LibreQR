@@ -7,6 +7,7 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 const script = fileURLToPath(new URL("../scripts/release-version.mjs", import.meta.url))
+const notesScript = fileURLToPath(new URL("../scripts/release-notes.mjs", import.meta.url))
 
 function repository(t, version) {
     const cwd = mkdtempSync(join(tmpdir(), "libreqr-versions-"))
@@ -22,6 +23,7 @@ function repository(t, version) {
         if (result.status !== 0) throw new Error(result.stderr)
         return result.stdout.trim()
     }
+    const notes = (tag) => execFileSync(process.execPath, [notesScript, tag], { cwd, encoding: "utf8" }).trim()
 
     git("init", "-q", "-b", "master")
     git("config", "user.name", "Test")
@@ -30,7 +32,7 @@ function repository(t, version) {
     git("config", "tag.gpgsign", "false")
     manifest(version)
     commit("Initial version")
-    return { cwd, git, commit, manifest, plan }
+    return { cwd, git, commit, manifest, plan, notes }
 }
 
 test("the initial version is used once, including a manually prepared minor bump", (t) => {
@@ -79,4 +81,37 @@ test("a tag, package and lockfile must agree", (t) => {
     assert.throws(() => plan(), /Expected package version/)
     writeFileSync(join(cwd, "package-lock.json"), JSON.stringify({ version: "1.1.0" }))
     assert.throws(() => plan(), /Expected matching stable versions/)
+})
+
+test("notes group releasable commits and stay identical on a tagged retry", (t) => {
+    const { git, commit, plan, notes } = repository(t, "1.1.0")
+    commit("feat: already shipped")
+    git("tag", "-a", "v1.1.0", "-m", "Release")
+    commit("fix(qr): keep logo proportions")
+    git("tag", "v1.2.0-rc.1")
+    commit("feat: support Intel Macs")
+    commit("docs: update instructions")
+    commit("refactor(export)!: replace legacy options")
+    commit("feat: change settings\n\nBREAKING CHANGE: remove old settings")
+    assert.equal(plan(), "2.0.0")
+
+    const preview = notes("v2.0.0")
+    assert.match(preview, /^## Breaking changes\n\n- remove old settings\n- export — replace legacy options/)
+    assert.match(preview, /## Features\n\n- support Intel Macs\n\n## Fixes\n\n- qr — keep logo proportions/)
+    assert.match(preview, /\/compare\/v1\.1\.0\.\.\.v2\.0\.0\)$/)
+    assert.doesNotMatch(preview, /already shipped|update instructions|change settings/)
+
+    commit("chore(release): v2.0.0")
+    git("tag", "-a", "v2.0.0", "-m", "Release")
+    commit("fix: belongs to a later release")
+    assert.equal(notes("v2.0.0"), preview)
+})
+
+test("first release notes omit empty groups and treat commit text as plain text", (t) => {
+    const { commit, notes } = repository(t, "1.0.0")
+    commit("fix: escape [links](url) and @mentions")
+    const first = notes("v1.0.0")
+    assert.ok(first.includes("## Fixes\n\n- escape \\[links\\](url) and &#64;mentions"))
+    assert.doesNotMatch(first, /Breaking changes|Features|\/compare\//)
+    assert.match(first, /\/commits\/v1\.0\.0\)$/)
 })

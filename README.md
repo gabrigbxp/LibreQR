@@ -66,12 +66,13 @@ Download the latest version for your operating system:
 
 **[📥 Download Latest Release](https://github.com/gabrigbxp/LibreQR/releases/latest)**
 
-| Platform          | Download                             |
-| ----------------- | ------------------------------------ |
-| Windows           | Setup `.exe` or portable `win32` ZIP |
-| macOS             | `darwin` ZIP                         |
-| Debian and Ubuntu | `.deb`                               |
-| Fedora and RHEL   | `.rpm`                               |
+| Platform              | Download                             |
+| --------------------- | ------------------------------------ |
+| Windows               | Setup `.exe` or portable `win32` ZIP |
+| macOS (Apple Silicon) | `darwin-arm64` ZIP                   |
+| macOS (Intel)         | `darwin-x64` ZIP                     |
+| Debian and Ubuntu     | `.deb`                               |
+| Fedora and RHEL       | `.rpm`                               |
 
 #### Build from Source
 
@@ -126,7 +127,11 @@ On each push to `master`, [Build and Release](.github/workflows/release.yml) exa
 
 Run `node scripts/release-version.mjs` in a checkout with full history and tags to preview the next version. Empty output means no release is due. A version already prepared in both npm files is reused when it matches the calculation.
 
-After checks and all three platform builds succeed, the workflow updates `package.json` and `package-lock.json` if needed, pushes the version commit and annotated tag together, then publishes the installers in one GitHub release. Repository rules must allow GitHub Actions to update `master` and create version tags. Run `git pull --ff-only` before starting new work to pick up the version commit.
+The macOS runner builds separate ZIPs for Apple Silicon and Intel with `npm run make -- --arch=arm64,x64`. Both ZIPs must match the release version. Once all three platform builds and installer checks pass, [the publish script](scripts/publish-release.sh) updates `package.json` and `package-lock.json` if needed, pushes the version commit and annotated tag together, then publishes the installers in one GitHub release.
+
+Release notes group breaking changes, features and fixes from the same commits used to calculate the version. A link to the full history includes maintenance and other changes. Run `node scripts/release-notes.mjs v1.2.0` to preview the notes for that tag. If it does not exist yet, the preview uses `HEAD`.
+
+Repository rules must allow GitHub Actions to update `master` and create version tags. Run `git pull --ff-only` before starting new work to pick up the version commit. Browse [GitHub tags](https://github.com/gabrigbxp/LibreQR/tags) or run `git fetch origin --tags` and `git tag --list` to see them locally.
 
 If an upload fails after tagging, rerun the failed job. You can also run the workflow on the existing tag with `gh workflow run release.yml --ref vX.Y.Z`. It can finish a draft and leaves published releases untouched. Manually pushed version tags must match both npm files. GitHub Pages deploys separately.
 

@@ -3,13 +3,18 @@ set -euo pipefail
 
 tag="v${VERSION:?Missing release version}"
 shopt -s globstar nullglob
-for pattern in 'Linux/**/*.deb' 'Linux/**/*.rpm' 'macOS/**/*.zip' 'Windows/**/*.exe' 'Windows/**/*.zip'; do
+for pattern in 'Linux/**/*.deb' 'Linux/**/*.rpm' 'Windows/**/*.exe' 'Windows/**/*.zip' \
+    "macOS/**/LibreQR-darwin-arm64-$VERSION.zip" "macOS/**/LibreQR-darwin-x64-$VERSION.zip"; do
     if ! compgen -G "artifacts/installers-$pattern" >/dev/null; then
         echo "Missing installer for $pattern" >&2
         exit 1
     fi
 done
 assets=(artifacts/installers-*/**/*.{deb,rpm,zip,exe,nupkg} artifacts/installers-*/**/RELEASES)
+
+notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
+node scripts/release-notes.mjs "$tag" > "$notes"
 
 npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
 if git show-ref --verify --quiet "refs/tags/$tag"; then
@@ -38,8 +43,8 @@ fi
 if draft=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
     if [[ "$draft" == true ]]; then
         gh release upload "$tag" "${assets[@]}" --clobber
-        gh release edit "$tag" --draft=false
+        gh release edit "$tag" --notes-file "$notes" --draft=false
     fi
 else
-    gh release create "$tag" --verify-tag --generate-notes --title "LibreQR $tag" "${assets[@]}"
+    gh release create "$tag" --verify-tag --notes-file "$notes" --title "LibreQR $tag" "${assets[@]}"
 fi
